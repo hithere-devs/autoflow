@@ -1,6 +1,10 @@
 // src/routes/v1/pipeline.routes.ts
 import { Router, Request, Response } from 'express';
-import { createPipeline, executePipeline } from '@/controllers/pipeline';
+import {
+	createPipeline,
+	executePipeline,
+	fetchAllPipelines,
+} from '@/controllers/pipeline';
 
 const pipelineRoutes = Router();
 
@@ -10,7 +14,7 @@ pipelineRoutes.post('/', createPipeline);
 
 // pipelineRoutes.delete('/:id/delete', deletePipeline);
 
-// pipelineRoutes.get('/', fetchAllPipelines);
+pipelineRoutes.get('/', fetchAllPipelines);
 
 // pipelineRoutes.get('/:id', fetchPipeline);
 

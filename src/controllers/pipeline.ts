@@ -116,11 +116,11 @@ export const fetchAllPipelines = async (
 ) => {
 	try {
 		// get user id from req
-		const userId = getAuthUserId();
+		// const userId = getAuthUserId();
 
 		// fetch all pipelines with userdata as well
 		const data = await db.query.pipelines.findMany({
-			where: () => eq(pipelines.userId, userId),
+			where: () => eq(pipelines.userId, '1'),
 			with: {
 				user: true,
 			},

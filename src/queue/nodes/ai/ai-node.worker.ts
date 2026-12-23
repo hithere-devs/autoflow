@@ -6,6 +6,7 @@ import { nodes } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { AINodeData, AINodeOutput, NodeExecutionResult } from '../types';
 import { generateAINodeData } from '@/lib/ai';
+import { callAI } from '@/services/ai';
 
 export class AINodeWorker extends BaseWorker<
 	AINodeData,
@@ -19,30 +20,24 @@ export class AINodeWorker extends BaseWorker<
 			): Promise<NodeExecutionResult<AINodeOutput>> => {
 				const { nodeId, input } = job.data;
 
-				// const node = await db.query.nodes.findFirst({
-				// 	where: eq(nodes.id, nodeId),
-				// });
+				if (!input) {
+					throw new Error(`AI node ${nodeId} missing input`);
+				}
 
-				// if (!node) {
-				// 	throw new Error(`AI node - ${nodeId} not found`);
-				// }
+				const response = await callAI({
+					prompt: input.prompt,
+					system: input.system,
+					model: input.model,
+				});
 
-				// // Validate input
-				// if (!node.configuration) {
-				// 	throw new Error('Prompt is required for AI processing');
-				// }
-
-				// if (input) {
-				// 	node.configuration = input as unknown as Record<string, string>;
-				// }
-
-				// const output = await generateAINodeData(node.configuration);
-
-				// function ->
+				const output = {
+					text: response.choices[0].message.content,
+					tokenCount: response.usage,
+				};
 
 				return {
 					success: true,
-					// output,
+					output,
 				} as NodeExecutionResult<AINodeOutput>;
 			}
 		);

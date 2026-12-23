@@ -4,6 +4,8 @@ import { users } from '@/db/schema';
 import { AuthService } from '@/services/auth';
 import { eq } from 'drizzle-orm';
 import { Request, Response } from 'express';
+import { JWT } from 'google-auth-library';
+import { JwtPayload } from 'jsonwebtoken';
 
 export class AuthController {
 	static async getGoogleAuthUrl(req: Request, res: Response) {
@@ -24,13 +26,6 @@ export class AuthController {
 				user.id
 			);
 
-			res.cookie('access_token', accessToken, {
-				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				sameSite: 'lax',
-				maxAge: 15 * 60 * 1000, // 15 minutes
-			});
-
 			res.cookie('refresh_token', refreshToken, {
 				httpOnly: true,
 				secure: process.env.NODE_ENV === 'production',
@@ -38,7 +33,9 @@ export class AuthController {
 				maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 			});
 
-			res.redirect(`${process.env.CLIENT_URL}/auth/success`);
+			res.redirect(
+				`${process.env.CLIENT_URL}/auth/success?token=${accessToken}`
+			);
 		} catch (error) {
 			console.log(error);
 			res.redirect(`${process.env.CLIENT_URL}/auth/error`);
@@ -72,6 +69,32 @@ export class AuthController {
 				status: false,
 				message: 'Failed to fetch user information',
 			});
+		}
+	}
+
+	static async refreshTokens(req: Request, res: Response) {
+		try {
+			const refreshToken = req.cookies['refresh_token'];
+
+			if (!refreshToken) {
+				throw new Error('Refresh Token Invalid');
+			}
+
+			const result = await AuthService.refreshTokens(refreshToken);
+
+			// Set the new refresh token in an HTTP-only cookie
+			res.cookie('refresh_token', result.refreshToken, {
+				httpOnly: true,
+				secure: process.env.NODE_ENV === 'production',
+				sameSite: 'lax',
+				maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+			});
+
+			res.redirect(
+				`${process.env.CLIENT_URL}/auth/success?token=${result.accessToken}`
+			);
+		} catch (error: any) {
+			res.redirect(`${process.env.CLIENT_URL}/auth/error`);
 		}
 	}
 }

@@ -1,5 +1,5 @@
 import { OAuth2Client } from 'google-auth-library';
-import jwt from 'jsonwebtoken';
+import jwt, { JwtPayload } from 'jsonwebtoken';
 import { db } from '@/db';
 import { users } from '@/db/schema';
 import { authConfig } from '@/config/auth';
@@ -17,8 +17,6 @@ export class AuthService {
 	private static oAuth2Client = authConfig.google.oAuth2Client;
 
 	static generateAuthUrl() {
-		console.log('Code: I was here');
-
 		return this.oAuth2Client.generateAuthUrl({
 			access_type: 'offline',
 			scope: [
@@ -85,5 +83,58 @@ export class AuthService {
 			})
 			.returning();
 		return newUser[0];
+	}
+
+	static async refreshTokens(refreshToken: string) {
+		try {
+			// First verify the refresh token is valid
+			const decoded = jwt.verify(
+				refreshToken,
+				authConfig.jwt.refreshSecret
+			) as JwtPayload;
+
+			if (!decoded) {
+				throw new Error('Invalid refresh token');
+			}
+
+			// Get user
+			const user = await db.query.users.findFirst({
+				where: eq(users.id, decoded.userId),
+			});
+
+			if (!user) {
+				throw new Error('User not found');
+			}
+
+			// Generate new tokens
+			const accessToken = jwt.sign(
+				{ userId: user.id },
+				authConfig.jwt.accessSecret,
+				{ expiresIn: authConfig.jwt.accessExpiresIn }
+			);
+
+			const newRefreshToken = jwt.sign(
+				{ userId: user.id },
+				authConfig.jwt.refreshSecret,
+				{ expiresIn: authConfig.jwt.refreshExpiresIn }
+			);
+
+			// Return new token pair
+			return {
+				accessToken,
+				refreshToken: newRefreshToken,
+				user: {
+					id: user.id,
+					email: user.email,
+					name: user.name,
+					picture: user.picture,
+				},
+			};
+		} catch (error) {
+			if (error instanceof jwt.TokenExpiredError) {
+				throw new Error('Refresh token has expired');
+			}
+			throw new Error('Failed to refresh tokens');
+		}
 	}
 }

@@ -5,7 +5,8 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
 export const verifyAuth = (req: Request, res: Response, next: NextFunction) => {
-	const accessToken = req.cookies['access_token'];
+	const accessToken = req.headers['authorization']?.split(' ')[1] as string;
+	console.log(accessToken);
 
 	if (!accessToken) {
 		res.status(401).json({ message: 'No token provided' });

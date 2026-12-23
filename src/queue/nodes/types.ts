@@ -1,3 +1,5 @@
+import { CompletionUsage } from 'openai/resources/completions.mjs';
+
 // common types
 export interface NodeExecutionResult<T = Record<string, any>> {
 	success: boolean;
@@ -19,7 +21,7 @@ export type NodeConfiguration = {
 export interface AIInput {
 	prompt: string;
 	system: string;
-	model: 'gpt-3.5' | 'gpt-4o' | 'gpt-4-turbo';
+	model: 'gpt-4o' | 'gpt-3.5-turbo';
 }
 
 export interface TextNodeInput {
@@ -29,7 +31,7 @@ export interface TextNodeInput {
 // outputs
 export interface AINodeOutput {
 	text: string;
-	tokenCount: number;
+	tokenCount: CompletionUsage;
 }
 
 export interface TextNodeOutput {

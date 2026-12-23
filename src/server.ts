@@ -55,13 +55,6 @@ export async function createServer() {
 		res.json({ jobId: job.id });
 	});
 
-	// auth
-	app.use(
-		clerkMiddleware({
-			authorizedParties: ['http://localhost:3000'],
-		})
-	);
-
 	const serverChecks = async (
 		req: Request,
 		res: Response,
